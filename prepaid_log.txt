@@ -1,0 +1,6 @@
+[Nov 27 22:46:29] VERBOSE[7345][C-0000000c] pbx.c: Executing [0049123456789@internal:1] NoOp("PJSIP/1001-0000000f", "Externi hovor z 1001 na 0049123456789") in new stack
+[Nov 27 22:46:29] VERBOSE[7345][C-0000000c] pbx.c: Executing [0049123456789@internal:13] NoOp("PJSIP/1001-0000000f", "Kredit 1.0000, sazba 2.0000, max delka 30 s") in new stack
+[Nov 27 22:46:29] VERBOSE[7345][C-0000000c] pbx.c: Executing [0049123456789@internal:17] Set("PJSIP/1001-0000000f", "TIMEOUT(absolute)=30") in new stack
+[Nov 27 22:47:07] VERBOSE[7354][C-0000000d] pbx.c: Executing [0049123456789@internal:1] NoOp("PJSIP/1001-00000010", "Externi hovor z 1001 na 0049123456789") in new stack
+[Nov 27 22:47:07] VERBOSE[7354][C-0000000d] pbx.c: Executing [0049123456789@internal:21] NoOp("PJSIP/1001-00000010", "Nedostatek kreditu pro 1001") in new stack
+[Nov 27 22:47:22] VERBOSE[7355][C-0000000e] pbx.c: Executing [00420111222333@internal:1] NoOp("PJSIP/1002-00000011", "Externi hovor z 1002 na 00420111222333") in new stack

@@ -1,0 +1,1 @@
+* * * * * root mysql asterisk_billing < /home/hal0266/asterisk-billing/sql/billing_run.sql
