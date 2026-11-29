@@ -1,4 +1,5 @@
-# asterisk-billing
+asterisk-billing
+
 Semestrální projekt z předmětu VoIP I (FEI VŠB-TU Ostrava, ZS 2026/2027), téma 5: Asterisk billing.
 
 Prototyp účtování hovorů nad Asteriskem 20: CDR se zapisují do MariaDB, cena se počítá podle prefixu cílového čísla a účty mohou být předplacené (kredit s limitem délky hovoru) nebo postpaid (vyúčtování za období).
@@ -23,6 +24,9 @@ pjsip.conf, extensions.conf, modules.conf	konfigurace Asterisku a dialplan s kon
 res_odbc.conf, cdr_adaptive_odbc.conf, func_odbc.conf, odbc.ini	ODBC spojení, zápis CDR a funkce nad databází
 schema.sql, billing_schema.sql, rates_data.sql	struktura databáze, tabulky accounts a rates, ceník
 billing_run.sql	zaúčtování hovorů do charges a odečet kreditu předplacených účtů
+postpaid_invoice.sql	pohled invoice_summary pro postpaid fakturu
+demo.sh	ukázkový skript: zaúčtuje hovory a vypíše zůstatky před a po
+asterisk-billing	cron úloha, která každou minutu spouští účtování
 cdr_all.txt, tiered_rates.txt, rounding_comparison.txt, final_run.txt, charges_accounts.txt	výpisy z databáze
 prepaid_log.txt, prepaid_timeout_log.txt, sip_summary.txt	logy limitu kreditu a souhrn SIP
 asterisk-billing.mp4	demo video (kopie videa z YouTube)
@@ -32,17 +36,13 @@ Hesla v konfiguracích jsou nahrazena textem CHANGE_ME.
 Spuštění
 V MariaDB vytvořte databázi asterisk_billing a uživatele, naimportujte schema.sql, billing_schema.sql a rates_data.sql.
 Nastavte ODBC (odbc.ini, res_odbc.conf, cdr_adaptive_odbc.conf, func_odbc.conf) a zkopírujte konfigurace Asterisku do /etc/asterisk/.
-Po hovoru spusťte účtování (v ukázce ručně, jinak cronem po minutě):
+Po hovoru spusťte účtování (v ukázce ručně přes demo.sh, jinak cronem po minutě):
 bash
 cat billing_run.sql | sudo mysql asterisk_billing
 sudo mysql -t asterisk_billing -e "SELECT extension, model, balance FROM accounts;"
-Pohled pro postpaid fakturu:
-sql
-CREATE OR REPLACE VIEW invoice_summary AS
-SELECT ch.account, DATE_FORMAT(c.calldate,'%Y-%m') AS period, ch.destination,
-       COUNT(*) AS calls, SUM(ch.billsec) AS seconds, SUM(ch.cost) AS total
-FROM charges ch JOIN cdr c ON c.id = ch.cdr_id
-GROUP BY ch.account, period, ch.destination;
+Pohled invoice_summary pro postpaid fakturu vytvoří postpaid_invoice.sql:
+bash
+cat postpaid_invoice.sql | sudo mysql asterisk_billing
 Omezení
 
 Kredit se po hovoru neodečte automaticky, ale až spuštěním billing_run.sql, takže dva hovory těsně po sobě mohou projít, i když kredit už došel. Produkční systém by kredit rezervoval při navázání hovoru.
