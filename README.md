@@ -1,5 +1,5 @@
-asterisk-billing
-
+**asterisk-billing
+**
 Semestrální projekt z předmětu VoIP I (FEI VŠB-TU Ostrava, ZS 2026/2027), téma 5: Asterisk billing.
 
 Prototyp účtování hovorů nad Asteriskem 20: CDR se zapisují do MariaDB, cena se počítá podle prefixu cílového čísla a účty mohou být předplacené (kredit s limitem délky hovoru) nebo postpaid (vyúčtování za období).
