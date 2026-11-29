@@ -1,4 +1,4 @@
-#asterisk-billing
+asterisk-billing
 
 Semestrální projekt z předmětu VoIP I (FEI VŠB-TU Ostrava, ZS 2026/2027), téma 5: Asterisk billing.
 
