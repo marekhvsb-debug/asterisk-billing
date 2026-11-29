@@ -100,7 +100,7 @@ figcaption strong{color:var(--amber)}
 <section id="uvod"><h2>Úvod</h2>
 <p>Billing je výpočet ceny hovoru z jeho záznamu (CDR: kdo komu volal, kdy a jak dlouho) a odečtení nebo sečtení této ceny na účtu. Cílem projektu je prototyp, který nad čistým Asteriskem zapisuje CDR do databáze, počítá cenu podle prefixu cílového čísla a obsluhuje předplacené i postpaid účty.</p>
 <p>Prostředí tvoří virtuální stroj (VirtualBox, Ubuntu Server 24.04) s Asteriskem 20 a MariaDB 10.11 a dva softphony (Zoiper a Linphone) s účty 1001 a 1002.</p>
-<p class="note">Ke svému tématu jsem neměl uvedenou konkrétní variantu, proto jsou implementované všechny tři modely (předplacený kredit, postpaid a sazby podle destinace) nad společným základem.</p>
+<p class="note">V zadání projektu se nezmiňuje konkrétní varianta billingu, proto jsou implementované všechny tři modely nad společným základem.</p>
 </section>
 
 <section id="stav"><h2>Současný stav problematiky</h2>
@@ -161,10 +161,10 @@ same =&gt; n(nocredit),Congestion(3)</code></pre>
 <tr><td>1002 → ČR (postpaid)</td><td>10 s, cena 0,2500, zůstatek se nemění</td></tr></table>
 <p>Signalizaci hovorů jsem zachytil ve Wiresharku (VoIP Calls, Flow Sequence).</p>
 <div class="figs">
-<figure><img src="img/limit_1001-DE_15s.png" alt="Diagram SIP hovoru 1001 do Německa, který končí BYE od Asterisku" loading="lazy"><figcaption><strong>Limit kreditu.</strong> Hovor 1001 → Německo. Po 15 s přichází BYE od Asterisku (192.168.0.107), RTP trvá 15,00 s. Odpovídá <code>billsec</code> 15 a ceně 0,50.</figcaption></figure>
-<figure><img src="img/odmitnuto_1001-DE_503.png" alt="Diagram SIP hovoru odmítnutého odpovědí 503" loading="lazy"><figcaption><strong>Nulový kredit.</strong> Po INVITE následuje 503 Service Unavailable, bez 200 OK a bez RTP. Hovor se nenavázal.</figcaption></figure>
-<figure><img src="img/postpaid_1002-CR_10s.png" alt="Diagram SIP hovoru 1002 do České republiky" loading="lazy"><figcaption><strong>Postpaid.</strong> Hovor 1002 → ČR bez limitu, RTP 10,5 s, hovor ukončil volající.</figcaption></figure>
-<figure><img src="img/interni_1002-1001.png" alt="Diagram interního SIP hovoru 1002 na 1001" loading="lazy"><figcaption><strong>Interní hovor.</strong> 180 Ringing, 200 OK, RTP přibližně 16 s a BYE. Cena 0.</figcaption></figure>
+<figure><img src="limit_1001-DE_15s.png" alt="Diagram SIP hovoru 1001 do Německa, který končí BYE od Asterisku" loading="lazy"><figcaption><strong>Limit kreditu.</strong> Hovor 1001 → Německo. Po 15 s přichází BYE od Asterisku (192.168.0.107), RTP trvá 15,00 s. Odpovídá <code>billsec</code> 15 a ceně 0,50.</figcaption></figure>
+<figure><img src="odmitnuto_1001-DE_503.png" alt="Diagram SIP hovoru odmítnutého odpovědí 503" loading="lazy"><figcaption><strong>Nulový kredit.</strong> Po INVITE následuje 503 Service Unavailable, bez 200 OK a bez RTP. Hovor se nenavázal.</figcaption></figure>
+<figure><img src="postpaid_1002-CR_10s.png" alt="Diagram SIP hovoru 1002 do České republiky" loading="lazy"><figcaption><strong>Postpaid.</strong> Hovor 1002 → ČR bez limitu, RTP 10,5 s, hovor ukončil volající.</figcaption></figure>
+<figure><img src="interni_1002-1001.png" alt="Diagram interního SIP hovoru 1002 na 1001" loading="lazy"><figcaption><strong>Interní hovor.</strong> 180 Ringing, 200 OK, RTP přibližně 16 s a BYE. Cena 0.</figcaption></figure>
 </div>
 <p>Každý hovor začíná odpovědí 401 Unauthorized, protože Asterisk vyžaduje digest autentizaci a telefon pošle INVITE znovu s údaji. Telefony nabízejí více kodeků, ale Asterisk povoluje jen G.711 (<code>ulaw,alaw</code>), takže se vyjedná <code>g711U</code>.</p>
 </section>
