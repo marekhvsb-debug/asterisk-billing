@@ -6,7 +6,7 @@ Prototyp účtování hovorů nad Asteriskem 20: CDR se zapisují do MariaDB, ce
 Web s dokumentací: https://marekhvsb-debug.github.io/asterisk-billing/
 Demo video: https://www.youtube.com/watch?v=4VMIG72XIzM
 
-Autor: jméno, příjmení, login
+Autor: Marek Halama, hal0266
 
 Co projekt dělá
 Model	Chování
