@@ -1,0 +1,9 @@
+[Dec  4 05:05:43] VERBOSE[1660][C-00000001] pbx.c: Executing [0043123456789@internal:7] NoOp("PJSIP/1001-00000000", "Kredit pro 1001: max delka 0 s") in new stack
+[Dec  4 05:05:43] VERBOSE[1660][C-00000001] pbx.c: Executing [0043123456789@internal:16] NoOp("PJSIP/1001-00000000", "Nedostatek kreditu pro 1001") in new stack
+[Dec  4 05:05:43] VERBOSE[1660][C-00000001] pbx.c: Executing [h@internal:3] NoOp("PJSIP/1001-00000000", "Po hovoru 1001: billsec 0 s") in new stack
+[Dec  4 05:06:25] VERBOSE[1669][C-00000002] pbx.c: Executing [0043123456789@internal:7] NoOp("PJSIP/1001-00000001", "Kredit pro 1001: max delka 90 s") in new stack
+[Dec  4 05:06:46] VERBOSE[1669][C-00000002] pbx.c: Executing [h@internal:3] NoOp("PJSIP/1001-00000001", "Po hovoru 1001: billsec 21 s") in new stack
+[Dec  4 05:10:44] VERBOSE[1705][C-00000003] pbx.c: Executing [0049123456789@internal:7] NoOp("PJSIP/1001-00000002", "Kredit pro 1001: max delka 15 s") in new stack
+[Dec  4 05:10:59] VERBOSE[1705][C-00000003] pbx.c: Executing [h@internal:3] NoOp("PJSIP/1001-00000002", "Po hovoru 1001: billsec 15 s") in new stack
+[Dec  4 05:13:18] VERBOSE[1728][C-00000004] pbx.c: Executing [0049123456789@internal:7] NoOp("PJSIP/1001-00000003", "Kredit pro 1001: max delka 1 s") in new stack
+[Dec  4 05:13:19] VERBOSE[1728][C-00000004] pbx.c: Executing [h@internal:3] NoOp("PJSIP/1001-00000003", "Po hovoru 1001: billsec 1 s") in new stack
