@@ -2,10 +2,10 @@
 
 Semestrální projekt z předmětu VoIP I (FEI VŠB-TU Ostrava, ZS 2026/2027), téma 5: Asterisk billing.
 
-Prototyp účtování hovorů nad Asteriskem 20: CDR se zapisují do MariaDB, cena se počítá podle prefixu cílového čísla a účty mohou být předplacené (kredit s limitem délky hovoru) nebo postpaid (vyúčtování za období).
+Prototyp účtování hovorů nad Asteriskem 20: CDR se zapisují do MariaDB, cena se počítá podle prefixu cílového čísla a účty mohou být předplacené (limit délky hovoru z kreditu a odečet ihned po hovoru) nebo postpaid (vyúčtování za období).
 
 **Web s dokumentací:** https://marekhvsb-debug.github.io/asterisk-billing/
-**Demo video:** https://www.youtube.com/watch?v=4VMIG72XIzM
+**Demo video:** https://www.youtube.com/watch?v=TfU4O8MkyEg
 
 Autor: Marek Halama, hal0266
 
@@ -13,8 +13,8 @@ Autor: Marek Halama, hal0266
 
 | Model | Chování |
 |---|---|
-| Sazby podle destinace | cena = `billsec / 60 × sazba`, sazba podle nejdelšího shodného prefixu z tabulky `rates` |
-| Předplacený kredit (účet 1001) | před hovorem se z kreditu spočítá maximální délka, hovor se po ní ukončí, při nulovém kreditu se nespojí (SIP 503) |
+| Sazby podle destinace | cena z účtované doby a sazby podle nejdelšího shodného prefixu z tabulky `rates`; tarif `first_s` + `increment_s` (Rakousko 60+1, ostatní 1+1) |
+| Předplacený kredit (účet 1001) | před hovorem se z kreditu spočítá maximální délka (`ODBC_MAXSEC`), hovor se po ní ukončí, když kredit nevystačí ani na minimální úsek, nespojí se (SIP 503); po hovoru se v extenzi `h` kredit ihned odečte (`prepaid_charge`) |
 | Postpaid (účet 1002) | bez limitu, hovory se sčítají do faktury podle destinace |
 
 ## Prostředí
@@ -25,36 +25,37 @@ VirtualBox, Ubuntu Server 24.04, Asterisk 20 (PJSIP), MariaDB 10.11, ODBC, softp
 
 | Soubor | Obsah |
 |---|---|
-| `pjsip.conf`, `extensions.conf`, `modules.conf` | konfigurace Asterisku a dialplan s kontrolou kreditu |
-| `res_odbc.conf`, `cdr_adaptive_odbc.conf`, `func_odbc.conf`, `odbc.ini` | ODBC spojení, zápis CDR a funkce nad databází |
+| `pjsip.conf`, `extensions.conf`, `modules.conf` | konfigurace Asterisku a dialplan (limit před hovorem, odečet po hovoru v `h`) |
+| `res_odbc.conf`, `cdr_adaptive_odbc.conf`, `func_odbc.conf`, `odbc.ini` | ODBC spojení, zápis CDR a funkce `MAXSEC`, `CHARGE` nad databází |
 | `schema.sql`, `billing_schema.sql`, `rates_data.sql` | struktura databáze, tabulky `accounts` a `rates`, ceník |
-| `billing_run.sql` | zaúčtování hovorů do `charges` a odečet kreditu předplacených účtů |
+| `realtime.sql` | sloupec `first_s`, tarif Rakousko 60+1, tabulka `prepaid_ledger`, procedura `prepaid_charge`, pohled `prepaid_report` |
+| `topup.sql` | dobíjení (`prepaid_topup`), tabulka `prepaid_topups`, pohled `prepaid_statement` |
+| `billing_run.sql` | zaúčtování hovorů do `charges`; u prepaid hovorů už odečtených procedurou jen označí `applied`, záloha při nevykonané extenzi `h` |
 | `postpaid_invoice.sql` | pohled `invoice_summary` pro postpaid fakturu |
-| `demo.sh` | ukázkový skript: zaúčtuje hovory a vypíše zůstatky před a po |
-| `asterisk-billing` | cron úloha, která každou minutu spouští účtování |
-| `cdr_all.txt`, `tiered_rates.txt`, `rounding_comparison.txt`, `final_run.txt`, `charges_accounts.txt` | výpisy z databáze |
-| `prepaid_log.txt`, `prepaid_timeout_log.txt`, `sip_summary.txt` | logy limitu kreditu a souhrn SIP |
-| `asterisk-billing.mp4` | demo video (kopie videa z YouTube) |
+| `asterisk-billing` | cron úloha, která každou minutu spouští `billing_run.sql` |
+| `realtime_log.txt`, `prepaid_report.txt`, `prepaid_statement.txt` | log limitu a odečtu po hovoru, výpisy předplaceného účtu |
+| `cdr_all.txt`, `tiered_rates.txt`, `rounding_comparison.txt`, `final_run.txt`, `charges_accounts.txt` | výpisy z databáze (první verze) |
+| `prepaid_log.txt`, `prepaid_timeout_log.txt`, `sip_summary.txt` | logy limitu kreditu a souhrn SIP (první verze) |
 
 Hesla v konfiguracích jsou nahrazena textem `CHANGE_ME`.
 
 ## Spuštění
 
-1. V MariaDB vytvořte databázi `asterisk_billing` a uživatele, naimportujte `schema.sql`, `billing_schema.sql` a `rates_data.sql`.
+1. V MariaDB vytvořte databázi `asterisk_billing` a uživatele. Importujte SQL v tomto pořadí (`cat soubor | sudo mysql asterisk_billing`): `schema.sql`, `billing_schema.sql`, `rates_data.sql`, `realtime.sql`, `topup.sql`, `postpaid_invoice.sql`.
 2. Nastavte ODBC (`odbc.ini`, `res_odbc.conf`, `cdr_adaptive_odbc.conf`, `func_odbc.conf`) a zkopírujte konfigurace Asterisku do `/etc/asterisk/`.
-3. Po hovoru spusťte účtování (v ukázce ručně přes `demo.sh`, jinak cronem po minutě):
+3. Předplacený kredit se odečítá sám po každém hovoru. Dobití a výpisy:
 
    ```bash
-   cat billing_run.sql | sudo mysql asterisk_billing
-   sudo mysql -t asterisk_billing -e "SELECT extension, model, balance FROM accounts;"
+   sudo mysql asterisk_billing -e "CALL prepaid_topup('1001', 50);"
+   sudo mysql -t asterisk_billing -e "SELECT * FROM prepaid_statement ORDER BY cas DESC LIMIT 5;"
    ```
 
-4. Pohled `invoice_summary` pro postpaid fakturu vytvoří `postpaid_invoice.sql`:
+4. Postpaid hovory zaúčtuje `billing_run.sql` (cron po minutě), fakturu vypíše pohled `invoice_summary`:
 
    ```bash
-   cat postpaid_invoice.sql | sudo mysql asterisk_billing
+   sudo mysql -t asterisk_billing -e "SELECT COALESCE(destination,'CELKEM') AS polozka, SUM(calls) AS hovory, SUM(seconds) AS sekundy, ROUND(SUM(total),2) AS castka FROM invoice_summary WHERE account='1002' AND period='2026-12' GROUP BY destination WITH ROLLUP;"
    ```
 
 ## Omezení
 
-Kredit se po hovoru neodečte automaticky, ale až spuštěním `billing_run.sql`, takže dva hovory těsně po sobě mohou projít, i když kredit už došel. Produkční systém by kredit rezervoval při navázání hovoru.
+Kredit se dobíjí jen ručně (`prepaid_topup`). Limit hovoru se počítá při navázání a kredit se odečte po jeho skončení, takže souběžné hovory ze stejného účtu mohou kredit překročit. Produkční systém by kredit rezervoval při navázání hovoru.

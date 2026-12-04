@@ -16,7 +16,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.65 var(
 a{color:var(--teal)}
 a:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem;z-index:9}
-.todo{background:var(--todo);padding:0 .25em;border-radius:2px}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:3rem;max-width:1180px;margin:0 auto;padding:4rem 1.5rem 3rem;align-items:center}
 .hero h1{font:400 clamp(3rem,7vw,5.5rem)/.95 var(--serif);margin:0 0 1rem;letter-spacing:-.01em}
 .lead{font-size:1.2rem;max-width:34ch;margin:0 0 1.5rem}
@@ -28,7 +27,8 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-off
 .receipt table{width:100%;border-collapse:collapse}
 .receipt th{text-align:right;font-weight:500;color:var(--muted);border-bottom:1px solid var(--rule);padding:.25rem 0}
 .receipt th:first-child,.receipt td:first-child{text-align:left}
-.receipt td{text-align:right;padding:.3rem 0;border-bottom:1px dashed var(--rule)}
+.receipt th,.receipt td{padding-left:1rem}.receipt td:first-child,.receipt th:first-child{padding-left:0}
+.receipt td{text-align:right;padding-top:.3rem;padding-bottom:.3rem;border-bottom:1px dashed var(--rule)}
 .receipt tr.sum td{border-top:2px solid var(--ink);border-bottom:0;font-weight:500;font-size:1.05rem;padding-top:.6rem}
 .wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:3rem;max-width:1180px;margin:0 auto;padding:0 1.5rem 4rem}
 .toc{position:sticky;top:1.5rem;align-self:start;font-size:.95rem}
@@ -67,26 +67,22 @@ figcaption strong{color:var(--amber)}
 <header class="hero">
 <div>
 <h1>Asterisk billing</h1>
-<p class="lead">Účtování hovorů nad Asteriskem: sazby podle destinace, předplacený kredit a postpaid vyúčtování.</p>
+<p class="lead">Účtování hovorů nad Asteriskem: sazby podle destinace, předplacený kredit, který se po hovoru odečte sám, a postpaid vyúčtování.</p>
 <dl class="meta">
 <dt>Předmět</dt><dd>VoIP I, FEI VŠB-TU Ostrava, ZS 2026/2027</dd>
 <dt>Téma</dt><dd>5 – Asterisk billing</dd>
-<dt>Autor</dt><dd>Marek Halama</dd>
-<dt>Login</dt><dd>hal0266</dd>
+<dt>Autor</dt><dd>Marek Halama, hal0266</dd>
 <dt>Repozitář</dt><dd><a href="https://github.com/marekhvsb-debug/asterisk-billing">github.com/marekhvsb-debug/asterisk-billing</a></dd>
 </dl>
 </div>
-<aside class="receipt" aria-label="Ukázka vyúčtování">
-<h2>Faktura účtu 1002, listopad 2026</h2>
-<p>Výstup dotazu nad pohledem <code>invoice_summary</code>, ukázkové sazby v Kč.</p>
+<aside class="receipt" aria-label="Ukázka výpisu předplaceného účtu">
+<h2>Výpis předplaceného účtu 1001</h2>
+<p>Výstup pohledu <code>prepaid_statement</code>, ukázkové sazby v Kč.</p>
 <table>
-<tr><th>Položka</th><th>Hovory</th><th>Sekundy</th><th>Částka</th></tr>
-<tr><td>Česká republika</td><td>6</td><td>95</td><td>2,38</td></tr>
-<tr><td>Interní hovory</td><td>6</td><td>98</td><td>0,00</td></tr>
-<tr><td>Německo</td><td>1</td><td>47</td><td>1,57</td></tr>
-<tr><td>Ostatní zahraničí</td><td>1</td><td>31</td><td>2,58</td></tr>
-<tr><td>USA</td><td>1</td><td>31</td><td>1,29</td></tr>
-<tr class="sum"><td>CELKEM</td><td>15</td><td>302</td><td>7,82</td></tr>
+<tr><th>Operace</th><th>Částka</th><th>Zůstatek</th></tr>
+<tr><td>Rakousko, 21 s (účtováno 60 s)</td><td>−2,0000</td><td>1,0000</td></tr>
+<tr><td>Německo, 1 s</td><td>−0,0333</td><td>0,0167</td></tr>
+<tr class="sum"><td>dobití</td><td>+50,0000</td><td>50,0167</td></tr>
 </table>
 </aside>
 </header>
@@ -100,20 +96,20 @@ figcaption strong{color:var(--amber)}
 <section id="uvod"><h2>Úvod</h2>
 <p>Billing je výpočet ceny hovoru z jeho záznamu (CDR: kdo komu volal, kdy a jak dlouho) a odečtení nebo sečtení této ceny na účtu. Cílem projektu je prototyp, který nad čistým Asteriskem zapisuje CDR do databáze, počítá cenu podle prefixu cílového čísla a obsluhuje předplacené i postpaid účty.</p>
 <p>Prostředí tvoří virtuální stroj (VirtualBox, Ubuntu Server 24.04) s Asteriskem 20 a MariaDB 10.11 a dva softphony (Zoiper a Linphone) s účty 1001 a 1002.</p>
-<p class="note">V zadání projektu se nezmiňuje konkrétní varianta billingu, proto jsou implementované všechny tři modely nad společným základem.</p>
+<p class="note">Konkrétní variantu billingu mi vyučující zatím nepřidělil, proto jsou implementované všechny tři modely nad společným základem.</p>
 </section>
 
 <section id="stav"><h2>Současný stav problematiky</h2>
 <p>Asterisk zapisuje CDR do několika backendů (CSV, databáze přes ODBC, vlastní formát). Ceny, účty a kredit ale sám neřeší, ty doplňuje externí vrstva. Používají se hotové systémy jako A2Billing (billing platforma pro Asterisk) nebo CGRateS (open-source systém pro účtování v reálném čase), případně billing v komerčních PBX a u poskytovatelů.</p>
-<p>Hlavní rozdíl mezi modely je v čase výpočtu. Postpaid stačí počítat dodatečně z CDR. Předplacený kredit musí být znám už při navázání hovoru, aby šel hovor omezit nebo odmítnout. Proto ho produkční systémy při navázání hovoru rezervují.</p>
+<p>Hlavní rozdíl mezi modely je v čase výpočtu. Postpaid stačí počítat dodatečně z CDR. Předplacený kredit musí být znám už při navázání hovoru, aby šel hovor omezit nebo odmítnout. Proto ho produkční systémy při navázání hovoru rezervují a po hovoru okamžitě odečtou.</p>
 </section>
 
 <section id="reseni"><h2>Popis řešení</h2>
 <div class="flow" aria-label="Architektura">
 <div><b>Softphone</b>Zoiper 1001, Linphone 1002</div>
 <div><b>Asterisk</b>PJSIP, dialplan, func_odbc</div>
-<div><b>MariaDB</b>cdr, accounts, rates, charges</div>
-<div><b>Vyúčtování</b>billing_run.sql, invoice_summary</div>
+<div><b>MariaDB</b>cdr, accounts, rates, prepaid_ledger, charges</div>
+<div><b>Vyúčtování</b>prepaid_charge (ihned po hovoru), invoice_summary</div>
 </div>
 
 <h3>CDR do databáze</h3>
@@ -121,41 +117,83 @@ figcaption strong{color:var(--amber)}
 
 <h3>Datový model a ceník</h3>
 <p>Tabulka <code>accounts</code> drží model účtu (<code>prepaid</code> nebo <code>postpaid</code>) a zůstatek, <code>rates</code> ceník a <code>charges</code> naúčtované hovory. Ceník (ukázkové sazby):</p>
-<table class="t"><tr><th>Prefix</th><th>Destinace</th><th>Kč/min</th></tr>
-<tr><td>100</td><td>Interní hovory</td><td>0,00</td></tr><tr><td>00420</td><td>Česká republika</td><td>1,50</td></tr><tr><td>0049</td><td>Německo</td><td>2,00</td></tr><tr><td>001</td><td>USA</td><td>2,50</td></tr><tr><td>00</td><td>Ostatní zahraničí</td><td>5,00</td></tr></table>
+<table class="t"><tr><th>Prefix</th><th>Destinace</th><th>Kč/min</th><th>Minimum (s)</th><th>Krok (s)</th></tr>
+<tr><td>100</td><td>Interní hovory</td><td>0,00</td><td>1</td><td>1</td></tr><tr><td>00420</td><td>Česká republika</td><td>1,50</td><td>1</td><td>1</td></tr><tr><td>0049</td><td>Německo</td><td>2,00</td><td>1</td><td>1</td></tr><tr><td>0043</td><td>Rakousko (60+1)</td><td>2,00</td><td>60</td><td>1</td></tr><tr><td>001</td><td>USA</td><td>2,50</td><td>1</td><td>1</td></tr><tr><td>00</td><td>Ostatní zahraničí</td><td>5,00</td><td>1</td><td>1</td></tr></table>
+<p>Ceník je v databázi (tabulka <code>rates</code>) a čte se při každém hovoru, takže změna sazby se projeví hned bez restartu Asterisku. Sloupec <code>first_s</code> je minimální účtovaný úsek a <code>increment_s</code> krok po jeho překročení.</p>
 
 <h3>Sazby podle destinace</h3>
-<p>Pro každý hovor se vybere nejdelší shodný prefix a cena se spočítá z <code>billsec</code>: <code>cena = billsec / 60 × sazba</code>. Sloupec <code>increment_s</code> umožňuje zaokrouhlování po sekundách nebo minutách. Příklad: 47 s do Německa vyjde 1,5667. Skript <code>billing_run.sql</code> každý hovor naúčtuje jen jednou.</p>
+<p>Pro každý hovor se vybere nejdelší shodný prefix a cena se spočítá z <code>billsec</code>: <code>cena = billsec / 60 × sazba</code>. Účtovaná doba je <code>first_s</code>, pokud hovor trval nejvýše tolik, jinak <code>first_s</code> plus zbytek zaokrouhlený nahoru na násobek <code>increment_s</code>. Tarif „60+1“ (Rakousko) tedy účtuje minimálně 60 s a nad to po sekundách, ostatní destinace 1+1. Příklad: hovor 21 s do Rakouska se účtuje jako 60 s, tedy 2,0000 Kč, a 47 s do Německa vyjde 1,5667 Kč.</p>
 <pre><code>JOIN rates r ON r.prefix = (
   SELECT prefix FROM rates
   WHERE c.dst LIKE CONCAT(prefix,'%')
   ORDER BY LENGTH(prefix) DESC LIMIT 1)</code></pre>
 
-<h3>Předplacený kredit</h3>
-<p>Před hovorem dialplan přes <code>func_odbc</code> načte model, zůstatek a sazbu. Z nich spočítá maximální délku hovoru a nastaví <code>TIMEOUT(absolute)</code>. Při nulovém kreditu hovor odmítne (<code>Congestion</code>, telefon dostane SIP 503).</p>
-<pre><code>same =&gt; n,Set(SECS=${MATH(${BAL}*60,float)})
-same =&gt; n,Set(MAXSEC=${MATH(${SECS}/${RATE},int)})
+<h3>Předplacený kredit: limit před hovorem</h3>
+<p>Před hovorem dialplan zavolá funkci <code>ODBC_MAXSEC</code> (<code>func_odbc.conf</code>), která z databáze spočítá, kolik sekund zůstatek při sazbě dané destinace vystačí. Podle toho nastaví <code>TIMEOUT(absolute)</code>. Při výsledku 0 hovor odmítne (<code>Congestion</code>, telefon dostane SIP 503).</p>
+<pre><code>max_s = 0                                         pokud zůstatek×60/cena &lt; first_s
+max_s = first_s + FLOOR((zůstatek×60/cena − first_s) / krok) × krok   jinak</code></pre>
+<pre><code>same =&gt; n,Set(MAXSEC=${ODBC_MAXSEC(${ACC},${DEST})})
 same =&gt; n,GotoIf($[${MAXSEC} &lt; 1]?nocredit)
 same =&gt; n(connect),Answer()
 same =&gt; n,Set(TIMEOUT(absolute)=${MAXSEC})
 ...
 same =&gt; n(nocredit),Congestion(3)</code></pre>
-<p>Kredit 0,50 při sazbě 2,00 Kč/min dává limit 15 s. Hovor se po 15 s ukončil, naúčtovalo se 0,5000 a zůstatek klesl na 0.</p>
+<p>Příklady: kredit 3 Kč do Rakouska dává 3 × 60 / 2 = 90 s. Kredit 0,05 Kč dává do Německa 1 s, ale do Rakouska 0 s (0,05 Kč nevystačí ani na minimálních 60 s), takže se hovor nespojí.</p>
+
+<h3>Předplacený kredit: odečet po hovoru</h3>
+<p>Po ukončení hovoru Asterisk spustí extenzi <code>h</code>. Ta zavolá zapisovací funkci <code>ODBC_CHARGE</code>, která spustí uloženou proceduru <code>prepaid_charge</code>. Procedura v jedné transakci spočítá účtovanou dobu a cenu podle sazby, odečte cenu ze zůstatku a zapíše řádek do tabulky <code>prepaid_ledger</code>. Zůstatek je tak aktuální hned po zavěšení.</p>
+<pre><code>exten =&gt; h,1,GotoIf($["${MODEL}" != "prepaid"]?end)
+ same =&gt; n,Set(BS=${CDR(billsec)})
+ same =&gt; n,Set(ODBC_CHARGE(${ACC},${UNIQUEID},${BS},${DEST})=1)
+ same =&gt; n(end),NoOp(konec hovoru)</code></pre>
+<p>Sloupec <code>uniqueid</code> v <code>prepaid_ledger</code> je unikátní, takže jeden hovor nejde odečíst dvakrát. Skript <code>billing_run.sql</code> (cron každou minutu) zůstává jako záloha a pro postpaid: do <code>charges</code> zapíše všechny hovory a u prepaid hovorů, které už jsou v <code>prepaid_ledger</code>, jen označí <code>applied = 1</code> bez dalšího odečtu. Pokud by se extenze <code>h</code> nevykonala (například pád Asterisku uprostřed hovoru), odečte hovor až tento skript z CDR.</p>
+
+<h3>Dobíjení a výpisy</h3>
+<p>Kredit se dobíjí procedurou <code>prepaid_topup</code> (např. <code>CALL prepaid_topup('1001', 50)</code>), která zvýší zůstatek a zapíše dobití do <code>prepaid_topups</code>. Pohled <code>prepaid_report</code> ukazuje jednotlivé hovory (délka, účtovaná doba, cena, zůstatek po hovoru) a pohled <code>prepaid_statement</code> spojuje hovory i dobití do jednoho výpisu se zůstatkem po každé operaci.</p>
 
 <h3>Postpaid</h3>
-<p>Účet 1002 nemá limit. Pohled <code>invoice_summary</code> sčítá hovory podle účtu, období a destinace a dotaz s <code>WITH ROLLUP</code> přidá řádek CELKEM (viz faktura nahoře).</p>
+<p>Účet 1002 nemá limit. Pohled <code>invoice_summary</code> sčítá hovory podle účtu, období a destinace a dotaz s <code>WITH ROLLUP</code> přidá řádek CELKEM (ukázka za listopad).</p>
+<table class="t"><tr><th>Položka</th><th>Hovory</th><th>Sekundy</th><th>Částka (Kč)</th></tr>
+<tr><td>Česká republika</td><td>6</td><td>95</td><td>2,38</td></tr>
+<tr><td>Interní hovory</td><td>6</td><td>98</td><td>0,00</td></tr>
+<tr><td>Německo</td><td>1</td><td>47</td><td>1,57</td></tr>
+<tr><td>Ostatní zahraničí</td><td>1</td><td>31</td><td>2,58</td></tr>
+<tr><td>USA</td><td>1</td><td>31</td><td>1,29</td></tr>
+<tr><th>CELKEM</th><th>15</th><th>302</th><th>7,82</th></tr></table>
 
 <h3>Problémy a jejich řešení</h3>
 <ul>
 <li><strong>Registrace „Wrong password“:</strong> registraci zpracovával starý modul <code>chan_sip</code>. Řešení: <code>noload =&gt; chan_sip.so</code> v <code>modules.conf</code>.</li>
 <li><strong>Hovor nezvonil:</strong> Zoiper se registroval s veřejnou IP ze STUN. Řešení: <code>rewrite_contact=yes</code> a vypnutí STUN.</li>
-<li><strong>Limit 60 s místo 30 s:</strong> <code>MATH</code> počítá jen jednu operaci. Řešení: výpočet ve dvou krocích (<code>SECS</code>, <code>MAXSEC</code>). Chyba způsobila záporný zůstatek.</li>
+<li><strong>Limit 60 s místo 30 s:</strong> <code>MATH</code> počítá jen jednu operaci. Nejdřív jsem výpočet rozdělil do dvou kroků, později ho nahradila SQL funkce <code>MAXSEC</code>, která navíc zvládne minimální účtovaný úsek. Chyba způsobila záporný zůstatek.</li>
+<li><strong>Kredit se neodečítal sám:</strong> cena se zaúčtovala až spuštěním <code>billing_run.sql</code>. Řešení: odečet přímo po hovoru v extenzi <code>h</code> přes <code>prepaid_charge</code> a ochrana proti dvojímu odečtu přes <code>uniqueid</code>.</li>
 <li><strong>CDR se po startu nezapisovalo:</strong> Asterisk nastartoval dřív než MariaDB. Řešení: <code>After=mariadb.service</code> v systemd override.</li>
 </ul>
 </section>
 
 <section id="mereni"><h2>Měření a důkazy</h2>
+<h3>Odečet kreditu v reálném čase</h3>
 <table class="t"><tr><th>Test</th><th>Výsledek</th></tr>
+<tr><td>1001 → Rakousko, kredit 3,00</td><td>limit 90 s, hovor 21 s, účtováno 60 s, cena 2,0000, zůstatek 1,0000 ihned po hovoru</td></tr>
+<tr><td>1001 → Rakousko, kredit 0,05</td><td>max délka 0 s, hovor se nespojí, SIP 503</td></tr>
+<tr><td>1001 → Německo, kredit 0,05</td><td>max délka 1 s, hovor 1 s, cena 0,0333, zůstatek 0,0167</td></tr>
+<tr><td>spuštění <code>billing_run.sql</code> po hovorech</td><td>zůstatek 0,0167 před i po, nic se neodečte podruhé</td></tr>
+<tr><td>1002 → ČR a Německo (postpaid), faktura za prosinec</td><td>ČR 9 s 0,23; Německo 7 s 0,23; CELKEM 16 s 0,46</td></tr>
+<tr><td><code>CALL prepaid_topup('1001', 50)</code></td><td>zůstatek 50,0167, <code>prepaid_statement</code> ukazuje dobití i hovory</td></tr></table>
+<p>Výpis z logu Asterisku ukazuje výpočet limitu před hovorem a odečet po hovoru (<code>realtime_log.txt</code>):</p>
+<pre><code>Kredit pro 1001: max delka 90 s          (Rakousko, kredit 3,00)
+Po hovoru 1001: billsec 21 s             (odečteno 2,0000, zůstatek 1,0000)
+Kredit pro 1001: max delka 0 s           (Rakousko, kredit 0,05)
+Nedostatek kreditu pro 1001              (SIP 503)
+Kredit pro 1001: max delka 1 s           (Německo, kredit 0,05)
+Po hovoru 1001: billsec 1 s              (odečteno 0,0333, zůstatek 0,0167)</code></pre>
+<h3>Signalizace při kreditu 0,05 Kč</h3>
+<div class="figs">
+<figure><img src="realtime_1001-DE_1s.png" alt="Diagram SIP hovoru 1001 do Německa, který končí BYE od Asterisku po přibližně jedné sekundě" loading="lazy"><figcaption><strong>Německo, kredit na 1 s.</strong> Po 200 OK a ACK běží RTP jen asi sekundu (50 paketů, 1,00 s) a potom přichází BYE od Asterisku (192.168.0.107). Odpovídá <code>max delka 1 s</code> a ceně 0,0333.</figcaption></figure>
+<figure><img src="realtime_1001-AT_503.png" alt="Diagram SIP hovoru 1001 do Rakouska odmítnutého odpovědí 503" loading="lazy"><figcaption><strong>Rakousko, hovor odmítnut.</strong> Kredit 0,05 Kč nevystačí na minimálních 60 s, proto po INVITE následuje 503 Service Unavailable, bez 200 OK a bez RTP.</figcaption></figure>
+</div>
+<h3>Limit kreditu a signalizace</h3>
+<table class="t"><tr><th>Test (první verze)</th><th>Výsledek</th></tr>
 <tr><td>1001 → Německo, kredit 0,50</td><td>limit 15 s, <code>billsec</code> 15, cena 0,5000, zůstatek 0</td></tr>
 <tr><td>1001 → Německo, kredit 0</td><td>hovor se nespojí, SIP 503</td></tr>
 <tr><td>1002 → ČR (postpaid)</td><td>10 s, cena 0,2500, zůstatek se nemění</td></tr></table>
@@ -170,18 +208,18 @@ same =&gt; n(nocredit),Congestion(3)</code></pre>
 </section>
 
 <section id="nazor"><h2>Vlastní názor a přínos</h2>
-<p>Prototyp ukazuje, že základ billingu jde postavit z Asterisku, MariaDB a pár SQL skriptů. Má ale omezení:</p>
+<p>Prototyp ukazuje, že základ billingu jde postavit z Asterisku, MariaDB a pár SQL skriptů a že kredit lze odečítat hned po hovoru. Má ale omezení:</p>
 <ul>
-<li><strong>Hlavní nevýhoda:</strong> kredit se po hovoru neodečte automaticky. Cenu je potřeba naúčtovat spuštěním skriptu <code>billing_run.sql</code> (v ukázce ručně přes <code>demo.sh</code>, jinak úlohou cronu po minutě) a do té doby je zůstatek neaktuální. Dva hovory těsně po sobě proto projdou, i když kredit už došel. Produkční systém by kredit rezervoval při navázání hovoru.</li>
-<li>Souběžné hovory ze stejného účtu mohou kredit překročit.</li>
-<li>Chybí webové rozhraní pro správu účtů a ceníku.</li>
+<li><strong>Hlavní nevýhoda:</strong> kredit se dobíjí jen ručně (<code>prepaid_topup</code> nebo SQL). Chybí platební brána i rozhraní, kde by si zákazník kredit dobil sám.</li>
+<li>Limit se počítá při navázání hovoru a kredit se odečte až po jeho skončení. Souběžné hovory ze stejného účtu proto mohou kredit překročit. Produkční systém by kredit při navázání hovoru rezervoval.</li>
+<li>Chybí webové rozhraní pro správu účtů a ceníku (ceník se mění v databázi).</li>
 <li>SIP je bez TLS a hesla jsou v konfiguraci.</li>
 </ul>
-<p>Můj přínos: srovnání tří modelů nad společným datovým základem, měření zaokrouhlení po sekundách a po minutách (<code>rounding_comparison.txt</code>) a dokumentace chyb a jejich oprav.</p>
+<p>Můj přínos: srovnání tří modelů nad společným datovým základem, měření zaokrouhlení po sekundách a po minutách (<code>rounding_comparison.txt</code>), tarif s minimálním účtovaným úsekem (Rakousko 60+1) včetně správného výpočtu limitu délky hovoru, odečet kreditu po hovoru bez dvojího účtování a dokumentace chyb a jejich oprav.</p>
 </section>
 
 <section id="zaver"><h2>Závěr</h2>
-<p>Podařilo se zapsat CDR do databáze, účtovat podle destinace, omezit délku předplaceného hovoru podle kreditu, odmítnout hovor bez kreditu a vystavit postpaid fakturu. Do dalšího vývoje patří rezervace kreditu při navázání hovoru, účtování v reálném čase a webové rozhraní. Hlavní slabinou zůstává ruční spouštění účtování: kredit se po hovoru neodečte sám, dokud se nespustí skript.</p>
+<p>Podařilo se zapsat CDR do databáze, účtovat podle destinace včetně tarifu s minimálním úsekem, omezit délku předplaceného hovoru podle kreditu, odmítnout hovor bez kreditu, odečíst kredit automaticky hned po hovoru a vystavit postpaid fakturu i výpis předplaceného účtu. Do dalšího vývoje patří dobíjení kreditu zákazníkem, rezervace kreditu při navázání hovoru (kvůli souběžným hovorům) a webové rozhraní. Hlavní slabinou zůstává ruční dobíjení.</p>
 </section>
 
 <section id="reference"><h2>Reference</h2>
@@ -198,8 +236,8 @@ same =&gt; n(nocredit),Congestion(3)</code></pre>
 <section id="dukazy"><h2>Důkazový balíček</h2>
 <p>Git repozitář s historií commitů: <a href="https://github.com/marekhvsb-debug/asterisk-billing/commits/main">historie</a>.</p>
 <h3>Demo video</h3>
-<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/4VMIG72XIzM" title="Demo video: Asterisk billing" loading="lazy" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-<p>Pokud se video nezobrazí, <a href="https://www.youtube.com/watch?v=4VMIG72XIzM">otevřete ho na YouTube</a>. Záložní kopie je v repozitáři: <a href="https://github.com/marekhvsb-debug/asterisk-billing/blob/main/asterisk-billing.mp4">asterisk-billing.mp4</a>.</p>
+<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/TfU4O8MkyEg" title="Demo video: Asterisk billing" loading="lazy" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<p>Pokud se video nezobrazí, <a href="https://www.youtube.com/watch?v=TfU4O8MkyEg">otevřete ho na YouTube</a>. Video ukazuje výpočet limitu, odečet po hovoru, odmítnutí hovoru, postpaid fakturu a dobití kreditu.</p>
 <h3>Naměřená data a konfigurace</h3>
 <ul class="files" id="files"></ul>
 </section>
@@ -208,11 +246,14 @@ same =&gt; n(nocredit),Congestion(3)</code></pre>
 </div>
 <script>
 var B="https://github.com/marekhvsb-debug/asterisk-billing/blob/main/",F=[
+["extensions.conf","dialplan s limitem a odečtem po hovoru"],["func_odbc.conf","funkce MAXSEC a CHARGE nad databází"],
+["realtime.sql","tarif first_s, prepaid_ledger, prepaid_charge"],["topup.sql","dobíjení a výpis prepaid_statement"],
+["billing_run.sql","zaúčtování hovorů, záloha pro prepaid"],["postpaid_invoice.sql","pohled invoice_summary"],
+["schema.sql","struktura databáze"],["billing_schema.sql","accounts a rates"],["rates_data.sql","data ceníku"],
+["res_odbc.conf","ODBC spojení"],["cdr_adaptive_odbc.conf","zápis CDR"],["pjsip.conf","SIP účty"],
+["realtime_log.txt","log limitu a odečtu po hovoru"],["prepaid_report.txt","výpis hovorů předplaceného účtu"],["prepaid_statement.txt","výpis dobití a hovorů"],
 ["cdr_all.txt","všechny záznamy CDR"],["tiered_rates.txt","ceny podle destinace"],["rounding_comparison.txt","zaokrouhlení po sekundách a minutách"],
-["final_run.txt","zaúčtované hovory"],["prepaid_log.txt","log limitu a odmítnutí"],["charges_accounts.txt","tabulky charges a accounts"],
-["sip_summary.txt","souhrn SIP z pcapu"],["schema.sql","struktura databáze"],["billing_schema.sql","accounts a rates"],
-["billing_run.sql","zaúčtování hovorů"],["rates_data.sql","data ceníku"],["extensions.conf","dialplan"],["func_odbc.conf","funkce nad databází"],
-["res_odbc.conf","ODBC spojení"],["cdr_adaptive_odbc.conf","zápis CDR"],["pjsip.conf","SIP účty"]];
+["final_run.txt","zaúčtované hovory"],["prepaid_log.txt","log limitu a odmítnutí (první verze)"],["charges_accounts.txt","tabulky charges a accounts"],["sip_summary.txt","souhrn SIP z pcapu"]];
 document.getElementById("files").innerHTML=F.map(function(f){return '<li><a href="'+B+f[0]+'">'+f[0]+'</a><span>'+f[1]+'</span></li>'}).join("");
 </script>
 </body>
