@@ -96,7 +96,7 @@ figcaption strong{color:var(--amber)}
 <section id="uvod"><h2>Úvod</h2>
 <p>Billing je výpočet ceny hovoru z jeho záznamu (CDR: kdo komu volal, kdy a jak dlouho) a odečtení nebo sečtení této ceny na účtu. Cílem projektu je prototyp, který nad čistým Asteriskem zapisuje CDR do databáze, počítá cenu podle prefixu cílového čísla a obsluhuje předplacené i postpaid účty.</p>
 <p>Prostředí tvoří virtuální stroj (VirtualBox, Ubuntu Server 24.04) s Asteriskem 20 a MariaDB 10.11 a dva softphony (Zoiper a Linphone) s účty 1001 a 1002.</p>
-<p class="note">Konkrétní variantu billingu mi vyučující zatím nepřidělil, proto jsou implementované všechny tři modely nad společným základem.</p>
+<p class="note">Projekt řeší všechny uvedené typy billingu (sazby podle destinace, předplacený kredit i postpaid), ale zaměřuje se konkrétně na předplacený kredit (prepaid): výpočet limitu hovoru z kreditu a odečet kreditu ihned po hovoru.</p>
 </section>
 
 <section id="stav"><h2>Současný stav problematiky</h2>
